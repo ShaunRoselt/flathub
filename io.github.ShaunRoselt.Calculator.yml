@@ -1,0 +1,70 @@
+# Local packaging reference for Roselt Calculator 12.2.2.
+app-id: io.github.ShaunRoselt.Calculator
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '26.08'
+command: io.github.ShaunRoselt.Calculator
+separate-locales: false
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --share=network
+  - --env=ELECTRON_TRASH=gio
+
+modules:
+  - name: electron
+    buildsystem: simple
+    build-commands:
+      - install -d /app/lib/roselt-calculator
+      - cp -a . /app/lib/roselt-calculator/
+      # Zypak supplies Chromium's sandbox integration inside Flatpak.
+      - rm -f /app/lib/roselt-calculator/chrome-sandbox /app/lib/roselt-calculator/resources/default_app.asar
+    sources:
+      - type: archive
+        url: https://github.com/electron/electron/releases/download/v45.5.0/electron-v45.5.0-linux-x64.zip
+        sha256: 36b44cd0c3d355ee74557bea2353e4539f96e1a09733a52a052bd093134a6142
+        strip-components: 0
+        only-arches: [x86_64]
+      - type: archive
+        url: https://github.com/electron/electron/releases/download/v45.5.0/electron-v45.5.0-linux-arm64.zip
+        sha256: f2bd21b4167dbf0d27968347127afa6703161fdb513b1f3c61da5de9289cac0a
+        strip-components: 0
+        only-arches: [aarch64]
+
+  - name: roselt-calculator
+    buildsystem: simple
+    build-commands:
+      - install -d /app/lib/roselt-calculator/resources/app
+      # Copy all assets, including the 106 bundled language dictionaries.
+      - >-
+        cp -a app.html assets electron index.html manifest.json package.json scripts
+        service-worker.js styles themes.html updates.html pIqaD-qolqoS.ttf LICENSE NOTICE.txt
+        /app/lib/roselt-calculator/resources/app/
+      - install -Dm755 run.sh /app/bin/io.github.ShaunRoselt.Calculator
+      - >-
+        install -Dm644 flatpak/io.github.ShaunRoselt.Calculator.desktop
+        /app/share/applications/io.github.ShaunRoselt.Calculator.desktop
+      - >-
+        install -Dm644 flatpak/io.github.ShaunRoselt.Calculator.metainfo.xml
+        /app/share/metainfo/io.github.ShaunRoselt.Calculator.metainfo.xml
+      - >-
+        install -Dm644 assets/pwa/icon-512.png
+        /app/share/icons/hicolor/512x512/apps/io.github.ShaunRoselt.Calculator.png
+      - >-
+        install -Dm644 assets/logos/logo-dark-square.svg
+        /app/share/icons/hicolor/scalable/apps/io.github.ShaunRoselt.Calculator.svg
+    sources:
+      # This 12.2.2 commit includes the translated release notes.
+      - type: archive
+        url: https://codeload.github.com/ShaunRoselt/calculator/tar.gz/6a09501f953c602db6fb2ccd211c0f3ab64f15df
+        archive-type: tar-gzip
+        sha256: cc21830ce35db40ad8704d94e8d68131a6bacd6441c306df38a0660c9a9ab120
+      - type: script
+        dest-filename: run.sh
+        commands:
+          - exec zypak-wrapper /app/lib/roselt-calculator/electron "$@"
